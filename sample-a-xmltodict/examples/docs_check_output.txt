@@ -1,0 +1,36 @@
+PASS | R1 | Quickstart values | ('42', 'Pen', 'Deliver before noon')
+PASS | R2 | Quickstart unparse round trip (pretty) | <?xml version="1.0" encoding="utf-8"?>\n<order id="42">\n	<item sku="A1">Pen</item>\n	<item sku="B2">Paper</item>\n	<note>Deliver before noon</note>\n</order>
+PASS | R3 | Single element is scalar; force_list makes list | {'order': {'item': 'Pen'}} / {'order': {'item': ['Pen']}}
+PASS | I1 | Install check prints {'a': 'ok'} | {'a': 'ok'}
+PASS | A1 | Audit #1: README namespace example compares False; @xmlns present | README comparison -> False; @xmlns={'': 'http://defaultns.com/', 'a': 'http://a.com/', 'b': 'http://b.com/'}
+PASS | A1b | namespaces mapping: None drops URI, short prefix applied, unmapped kept | {'root': {'@xmlns': {'': 'http://defaultns.com/', 'a': 'http://a.com/', 'b': 'http://b.com/'}, 'x': '1', 'ns_a:y': '2', 'http://b.com/:z': '3'}}
+PASS | A3 | Audit #3: marshal.load(sys.stdin) (text stream) fails on Python 3 | marshal.load(sys.stdin) -> TypeError
+PASS | C1 | CLI `python -m xmltodict 2` + EOFError-terminated reader | rc=0 items=['1', '2']
+PASS | A4 | Audit #4: unparse rejects unsafe element names | ValueError: Invalid element name: "<" or ">" not allowed
+PASS | A5 | Audit #5: force_cdata stores text under #text (no CDATA) | {'a': {'b': {'#text': 'x'}}}
+PASS | A6 | Audit #6: string force_list matches substrings | force_list='server' on <e> -> {'a': {'e': ['1']}}
+PASS | A6b | Audit #6: callable force_list gets parent path | paths seen: [['a', 'b'], ['a'], []]
+PASS | A7 | Audit #7: postprocessor returning None drops item | {'a': {'keep': '2'}}
+PASS | A8 | Audit #8: bool/None/bytes conversion; empty list emits nothing | <r><t>true</t><f>false</f><n></n><b>café</b></r>
+PASS | A8b | Audit #8: unparse preprocessor returning None skips element | <r><k>2</k></r>
+PASS | A9a | Audit #9: two roots | ValueError: Document must have exactly one root.
+PASS | A9b | Audit #9: list root | ValueError: document with multiple roots
+PASS | A9c | Audit #9: no root | ValueError: Document must have exactly one root.
+PASS | A9d | Audit #9: comment with -- | ValueError: Comment text cannot contain '--'
+PASS | A9e | Audit #9: bad bytes_errors | ValueError: Invalid bytes_errors handler: nope
+PASS | A10 | Audit #10: streaming returns None; false-ish callback raises ParsingInterrupted | return=None items=['1', '2']; ParsingInterrupted: 
+PASS | A11 | Audit #11: entity declaration raises ValueError | ValueError: entities are disabled
+PASS | A12 | Audit #12: index_keys appears only in the docstring | occurrences: module=1, parse docstring=1
+PASS | A13 | Audit #13: interfaces nested inside server (docstring example mis-nested) | {'servers': {'server': {'name': 'host1', 'os': 'Linux', 'interfaces': {'interface': [{'name': 'em0', 'ip_address': '10.0.0.1'}]}}}}
+PASS | A14 | Audit #14: attributes emitted in insertion order | <text color="red" stroke="2">This is a test</text>
+PASS | G1 | Generator input streams chunks; a list is not accepted as chunks | generator ok=True; list -> Exception: a bytes-like object is required, not 'list'
+PASS | G2 | strip_whitespace=False keeps whitespace | {'a': '  x  '}
+PASS | G3 | short_empty_elements writes a short empty tag | <a/>
+PASS | G4 | xml_attribs=False drops attributes | {'a': {'b': '2'}}
+PASS | G5 | process_comments stores stripped comment under #comment | {'a': {'#comment': 'hi', 'b': '1'}}
+PASS | G6 | expand_iter wraps nested iterable items | <line><points><coord>1</coord><coord>5</coord></points></line>
+PASS | G7 | None attribute becomes empty string | <a x=""></a>
+PASS | G8 | Malformed XML raises ExpatError | ExpatError: mismatched tag: line 1, column 8
+PASS | G9 | dict_constructor controls the mapping type | OrderedDict
+
+34/34 checks passed | xmltodict 1.0.4 | Python 3.13.17 | win32
