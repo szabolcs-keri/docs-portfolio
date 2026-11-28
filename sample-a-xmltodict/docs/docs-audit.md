@@ -1,0 +1,32 @@
+# Documentation accuracy audit — xmltodict
+
+Upstream: https://github.com/martinblech/xmltodict, commit `6e29fba282e68631034dd2722a413b4e35276584` (2026-08-19), version 1.0.4 (MIT).
+Audited by: PROJECT ZERO documentation service (AI-assisted, Claude), 2026-11-28.
+Method: each claim in `README.md` and the `parse()` / `unparse()` docstrings was compared line by line with `xmltodict.py` and `tests/`.
+
+**Verification level:** every finding except #2 (`bunzip2` behaviour) and #15 (distribution names) is **confirmed by execution**: `examples/docs_check.py`, 34/34 checks passed on CPython 3.13.17 / Windows 10, 2026-11-28. See [../VERIFICATION.md](../VERIFICATION.md).
+
+Severity: **High** = an example gives a wrong result or a command fails as written · **Medium** = misleading or missing behaviour a user will hit · **Low** = cosmetic or outdated.
+
+| # | Location | Upstream says | Code shows | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| 1 | README › Namespace support, first example | `parse(xml, process_namespaces=True) == {...}` returns `True`; the dict has no `@xmlns` key | With namespace processing on, `startElement()` attaches declared namespaces as `attrs['xmlns']`, so the root gets `'@xmlns': {'': ..., 'a': ..., 'b': ...}`. Upstream `test_namespace_support` expects that key. The README comparison is therefore `False`. | High | Add the `@xmlns` entry to the expected dict, or note it. |
+| 2 | README › Streaming mode, shell examples | `bunzip2 enwiki-…bz2 \| xmltodict.py 2 \| myscript.py` | `bunzip2 FILE` decompresses to a file and writes nothing to stdout; `-c` is needed. After `pip install` there is no `xmltodict.py` executable on `PATH`; the module runs as `python -m xmltodict 2`. | High | `bunzip2 -c FILE \| python -m xmltodict 2 \| python myscript.py` |
+| 3 | README › Streaming mode, consumer script | `marshal.load(sys.stdin)` in `while True` | The CLI writes bytes to `sys.stdout.buffer`; on Python 3 the reader needs `sys.stdin.buffer`. The loop also ends with an uncaught `EOFError`. | High | Read from `sys.stdin.buffer` and stop on `EOFError` (see reference.md › Command-line streaming). |
+| 4 | README › Security Notes | XMLGenerator "does not validate XML element names"; implies xmltodict passes keys straight through | `unparse()` now calls `_validate_name()` on every element and attribute name. It rejects names that start with `?`/`!` or contain `<`, `>`, `/`, quotes, `=` or whitespace (`ValueError`). Comments are checked by `_validate_comment()`. | Medium | Document the current validation and its limit (it is not a full XML-Name check). |
+| 5 | README › API › `force_cdata` | "Force text content to be wrapped as CDATA" | No CDATA section is produced. When it matches, text is stored under `cdata_key` (`'#text'`) in a dict even for elements without attributes. | Medium | "Always store text under `cdata_key`, even when the element has no attributes." |
+| 6 | README › API › `force_list` | "a tuple of element names" | Any container supporting `in` works (tuple, list, set). **A plain string is also accepted and matched as a substring**: `force_list='server'` also matches `'serve'` or `'e'`. A callable receives the *parent* path (`path[:-1]`), the key and the value. | Medium | Recommend a tuple or set; warn about strings; state the callable's path argument. |
+| 7 | README › API › `postprocessor` | "Function to modify parsed items" | Called as `postprocessor(path, key, value)`; must return a `(key, value)` pair. **Returning `None` drops the item** (`push_data`). For attributes, any false-ish return drops the attribute. | Medium | Document the return contract and the drop behaviour. |
+| 8 | README › API › `unparse()` | Lists 12 parameters | Also accepted: `preprocessor(key, value)` (returning `None` skips the element), `namespaces`, `namespace_separator`, `comment_key`. Undocumented behaviour: `True`/`False` become `"true"`/`"false"`; `None` becomes an empty element; `bytes` are decoded with `encoding`/`bytes_errors`. | Medium | Add the missing parameters and conversion rules. |
+| 9 | README › API › `unparse()` errors | Not documented | `ValueError` with `full_document=True` for: more than one top-level key or no root ("Document must have exactly one root."), or a list as the root value ("document with multiple roots"). Also `ValueError` for invalid names, invalid comment text (contains `--` or ends with `-`), unknown `bytes_errors` handler. | Medium | Add an "Errors" subsection. |
+| 10 | README › API › `item_depth` / `item_callback` | "Function called on items at item_depth" | When `item_depth > 0`, `parse()` returns `None`. Items at that depth are not attached to their parent, which keeps memory flat. A false-ish callback return raises `xmltodict.ParsingInterrupted`. | Medium | State the return value and the exception. |
+| 11 | README › API › `disable_entities` | "Disable entity parsing for security" | Any entity *declaration* raises `ValueError("entities are disabled")`. | Low | Name the exception so callers can catch it. |
+| 12 | `parse()` docstring › `force_list` | "The index_keys operation takes precedence over this." | No `index_keys` exists anywhere in the module. | Low | Remove the sentence. |
+| 13 | `parse()` docstring › `force_list` example | Shows the expected output dict | The braces are misplaced: `'interfaces'` appears as a sibling of `'server'` rather than inside it. | Low | Correct the nesting. |
+| 14 | README › Roundtripping, attribute example | Output `<text stroke="2" color="red">` | Attributes are emitted in dict insertion order (`@color` first), so the expected output is `color="red" stroke="2"`. *Confirmed by execution (check A14).* | Low | Re-generate the sample output. |
+| 15 | README › Install (openSUSE, Debian, FreeBSD, RHEL) | `zypper in python2-xmltodict`; `apt install python-xmltodict`; `pkg install py36-xmltodict`; `yum install` | Requires Python ≥ 3.9 (`pyproject.toml`). The Python 2 package names and the `py36` prefix are out of date. *The current distribution package names are an assumption, not checked.* | Low | Remove the Python 2 lines and update the names. |
+
+## Summary
+15 findings: 3 high, 7 medium, 5 low. The three high-severity items are copy-paste examples that give a wrong result or do not work on Python 3, which are the problems readers report most often. Items 5–10 are the main reason users would need to read the source to use the API correctly.
+
+*This audit is an independent sample. It is not affiliated with or endorsed by the xmltodict maintainers.*
