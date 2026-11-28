@@ -16,3 +16,7 @@ Drafted with AI assistance (Claude, by Anthropic). Every command, parameter and 
 
 ## Services
 README and quickstart, API/CLI reference built from source, developer onboarding, and docs accuracy audits, each delivered with a verification log. Contact via Malt or Contra.
+
+
+## The method as a kit
+The tools and templates behind these samples (Markdown doctest runner, Python/JS check harnesses, verification-log and audit templates, AI-agent prompts) are available as a paid kit: [Docs That Run](https://fairgambler.gumroad.com/l/docs-that-run).
