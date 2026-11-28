@@ -1,0 +1,20 @@
+import { pascalCase, camelCase, kebabCase, snakeCase, trainCase, titleCase, flatCase, splitByCase, type PascalCase, type SplitByCase, type CaseOptions } from "scule";
+const a = pascalCase("foo-bar_baz");
+const b = camelCase("foo-bar_baz");
+const c = kebabCase("fooBar_Baz");
+const d = kebabCase("fooBar", "|");
+const e = snakeCase("foo-barBaz");
+const f = trainCase("content_type");
+const g = titleCase("hello-world");
+const h = flatCase("foo-barBaz");
+const i = splitByCase("fooBar_baz");
+const j = pascalCase("FooBAR", { normalize: true });
+const dyn: string = String(Date.now());
+const k = camelCase(dyn);
+type P = PascalCase<"hello-world">;
+type S = SplitByCase<"fooBar-baz">;
+const opts: CaseOptions = { normalize: true };
+export const all = { a, b, c, d, e, f, g, h, i, j, k, opts };
+// Print inferred types via deliberate assignment errors:
+const _a: 0 = a; const _b: 0 = b; const _c: 0 = c; const _d: 0 = d; const _e: 0 = e; const _f: 0 = f; const _g: 0 = g; const _h: 0 = h; const _i: 0 = i; const _j: 0 = j; const _k: 0 = k;
+const _p: P = 0 as any; const _s: S = 0 as any; const _p2: 0 = _p; const _s2: 0 = _s;
